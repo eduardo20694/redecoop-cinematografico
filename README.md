@@ -4,6 +4,18 @@ Nova página inicial da [RedeCoop RS](https://redecooprs.com.br/). Um filme em 3
 
 Status: protótipo. Ainda não substitui o site atual.
 
+## Site completo com o filme (`website-redecoop/`)
+
+A pasta `website-redecoop/` é uma cópia do site oficial (RedeCoop-RS/redecoop_, React + Vite) com o filme integrado: login, cadastro, mapa das cooperativas, blog, contato e todas as páginas continuam iguais. Mudanças:
+
+- Home: o filme 3D (`src/components/film/`) substitui o hero estático. A cena da rede acende as cidades das cooperativas que vêm da API. Sem WebGL, aparece o hero original (`HomeHeroClassic.tsx`).
+- Páginas internas: entrada cinematográfica nos cabeçalhos (`src/styles/cinema.css`).
+- `vercel.json`: publicação na Vercel com analytics desligado e `noindex`, para não misturar visitas de teste com as do site real.
+
+```bash
+cd website-redecoop && npm install && npm run dev
+```
+
 ## Rodar
 
 Não precisa instalar nem compilar nada. Na pasta do projeto:

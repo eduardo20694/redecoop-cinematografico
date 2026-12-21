@@ -1,0 +1,85 @@
+/* ---------- Entrada cinematográfica dos cabeçalhos das páginas internas ----------
+   A foto de fundo entra num "push-in" lento, a luz abre como num fade de cinema
+   e o título se revela em sequência: chamada, título, subtítulo. */
+section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) {
+  isolation: isolate;
+}
+
+/* cópia do fundo, para poder escalar sem mexer no layout */
+section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: inherit;
+  transform-origin: 60% 40%;
+  animation: cine-push 16s cubic-bezier(0.2, 0.6, 0.2, 1) both;
+}
+
+/* véu escuro que abre como um fade de cinema, com vinheta nas bordas */
+section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero)::before {
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 45%, rgba(0, 0, 0, 0.12) 40%, rgba(0, 0, 0, 0.5) 100%),
+    rgba(0, 0, 0, 0.22);
+  animation: cine-luz 1.6s ease-out both;
+}
+
+section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) [class$='__kicker'] {
+  animation: cine-sobe 1s 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) [class$='__title'] {
+  animation: cine-titulo 1.5s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) [class$='__subtitle'] {
+  animation: cine-sobe 1.1s 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes cine-push {
+  from {
+    transform: scale(1.14);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes cine-luz {
+  from {
+    background-color: rgba(0, 0, 0, 0.92);
+  }
+}
+
+@keyframes cine-titulo {
+  from {
+    opacity: 0;
+    letter-spacing: 0.08em;
+    filter: blur(10px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@keyframes cine-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero)::after,
+  section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero)::before,
+  section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) :is([class$='__kicker'], [class$='__title'], [class$='__subtitle']) {
+    animation: none;
+  }
+}
