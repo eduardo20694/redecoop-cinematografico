@@ -97,14 +97,14 @@ export function CompleteRegistrationPage() {
   }
 
   if (valid === null) {
-    return <div className="py-32 text-center text-grey">Verificando token...</div>
+    return <div className="cine-painel py-32 text-center text-grey">Verificando token...</div>
   }
 
   if (valid === false) {
     return (
       <>
         <Seo title="Completar Cadastro" noindex />
-        <div className="py-32 text-center px-4 max-w-lg mx-auto">
+        <div className="cine-painel py-32 text-center px-4 max-w-lg mx-auto">
           <h1 className="text-2xl font-bold text-ink">Este link não está mais disponível</h1>
           <p className="text-sm text-grey-dark mt-3 leading-relaxed">
             O cadastro da cooperativa agora é feito pela equipe RedeCoop. Se você recebeu este
@@ -127,7 +127,7 @@ export function CompleteRegistrationPage() {
   return (
     <>
       <Seo title="Completar Cadastro" noindex />
-      <section className="min-h-screen bg-section-mist py-16 px-4">
+      <section className="cine-painel min-h-screen bg-section-mist py-16 px-4">
         <div className="mx-auto max-w-2xl">
           <div className="text-center mb-10">
             <img src="/assets/imgs/logo.png" alt="RedeCoop" className="h-12 mx-auto mb-6" />

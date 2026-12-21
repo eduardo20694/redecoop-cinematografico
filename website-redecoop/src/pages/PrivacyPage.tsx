@@ -14,7 +14,7 @@ export function PrivacyPage() {
       />
       <Navbar />
 
-      <main className="mx-auto max-w-3xl px-4 py-16 lg:px-8 lg:py-20">
+      <main className="cine-painel mx-auto max-w-3xl px-4 py-16 lg:px-8 lg:py-20">
         <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-green">Legal</p>
         <h1 className="mb-4 text-3xl font-bold text-ink lg:text-4xl">Política de Privacidade</h1>
         <p className="mb-10 text-sm text-grey">Última atualização: 15 de setembro de 2026</p>

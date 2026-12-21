@@ -110,7 +110,7 @@ export function BlogPostPage() {
       <>
         <Seo title="Carregando artigo…" noindex path={slug ? `/blog/${slug}` : '/blog'} />
         <Navbar />
-        <div className="py-32 text-center text-grey">Carregando artigo...</div>
+        <div className="cine-painel py-32 text-center text-grey">Carregando artigo...</div>
         <Footer withMarginTop={false} />
       </>
     )
@@ -121,7 +121,7 @@ export function BlogPostPage() {
       <>
         <Seo title="Artigo não encontrado" noindex path={slug ? `/blog/${slug}` : '/blog'} />
         <Navbar />
-        <div className="py-32 text-center">
+        <div className="cine-painel py-32 text-center">
           <h1 className="text-2xl font-bold">Artigo não encontrado</h1>
           <Link to="/blog" className="text-green mt-4 inline-block">Voltar ao blog</Link>
         </div>

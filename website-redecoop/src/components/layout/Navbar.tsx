@@ -75,7 +75,16 @@ export function Navbar() {
                 height={40}
                 decoding="async"
                 fetchPriority="high"
-                className="h-9 w-auto md:h-10"
+                className="site-navbar__logo h-9 w-auto md:h-10"
+              />
+              <img
+                src="/assets/imgs/logo-white.png"
+                alt=""
+                aria-hidden="true"
+                width={160}
+                height={40}
+                decoding="async"
+                className="site-navbar__logo-cine h-9 w-auto md:h-10"
               />
             </Link>
 

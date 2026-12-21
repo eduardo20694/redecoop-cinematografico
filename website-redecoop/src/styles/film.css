@@ -5,6 +5,7 @@
   height: 720vh;
   margin-top: calc(-1 * var(--nav-h, 72px));
   background: #08251a;
+  z-index: 1;
   color: #fff;
 }
 
@@ -17,25 +18,17 @@
   background: linear-gradient(#0c1c26, #59352c 62%, #0b1f14 63%);
 }
 
-.film-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  opacity: 0;
-  transition: opacity 1.2s ease;
+
+
+
+/* com o palco 3D do site rodando, o filme fica transparente e deixa a cena aparecer */
+html.cine .film {
+  margin-top: 0;
+  background: transparent;
 }
 
-.film--pronto .film-canvas {
-  opacity: 1;
-}
-
-.film-veu {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
+html.cine .film-palco {
+  background: transparent;
 }
 
 /* sombra lateral para leitura dos textos */
@@ -125,18 +118,6 @@
   background: rgba(255, 255, 255, 0.2) !important;
 }
 
-.film-rotulos span {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  top: 0;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  opacity: 0;
-  text-shadow: 0 1px 5px #000, 0 0 2px #000;
-  pointer-events: none;
-}
 
 .film-trilho {
   position: absolute;
@@ -277,30 +258,4 @@
     top: auto;
     transform: none;
   }
-}
-
-/* sem 3D (falhou ao iniciar): textos em sequência sobre o fundo */
-.film--sem-3d {
-  height: auto;
-}
-
-.film--sem-3d .film-palco {
-  position: static;
-  height: auto;
-  padding: calc(var(--nav-h, 72px) + 40px) 0 40px;
-}
-
-.film--sem-3d .film-cena {
-  position: static;
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  width: auto;
-  padding: 32px var(--g);
-}
-
-.film--sem-3d .film-trilho,
-.film--sem-3d .film-canvas,
-.film--sem-3d .film-rotulos {
-  display: none;
 }

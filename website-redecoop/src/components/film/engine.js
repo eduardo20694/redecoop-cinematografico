@@ -1,6 +1,9 @@
-// Filme da Home: cinco cenas 3D conduzidas pela rolagem.
+// Mundo 3D do site: cinco cenas conduzidas pela rolagem, atrás de todas as páginas.
 // Amanhecer e lavoura (cena A), rede e estrada (cena B), mesa (cena C).
-// O componente React (CinematicFilm.tsx) monta o HTML; este módulo só desenha e anima.
+// A posição no filme vai de 0 a 5, uma unidade por cena. Cada página ocupa uma faixa
+// dessa linha (definirFaixa) e a rolagem da página percorre a faixa. Na Home, a seção
+// do filme (definirFilme) percorre o filme inteiro, com textos, capítulos e botão Assistir.
+// Os componentes React (CinemaBackdrop.tsx, CinematicFilm.tsx) montam o HTML.
 import * as T from 'three'
 import { CONTORNO_RS } from './contorno-rs.js'
 
@@ -42,17 +45,16 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=p*2.03+7.1;a
 
 /**
  * @param {object} el
- * @param {HTMLElement} el.filme  seção alta que define a duração do filme
- * @param {HTMLElement} el.palco  área fixa (sticky) onde o filme aparece
+ * @param {HTMLElement} el.palco    camada fixa que ocupa a tela
  * @param {HTMLCanvasElement} el.canvas
- * @param {HTMLElement} el.rotulos camada dos nomes das cidades
- * @param {HTMLElement} el.veu     véu de cor entre cenários
- * @param {HTMLElement[]} el.cenas textos de cada cena
- * @param {HTMLButtonElement[]} el.capitulos botões do trilho
- * @param {HTMLButtonElement} el.play
+ * @param {HTMLElement} el.rotulos  camada dos nomes das cidades
+ * @param {HTMLElement} el.veu      véu de cor entre cenários
+ * @param {HTMLElement} el.corte    cortina preta usada na troca de página
  */
-export function criarFilme(el) {
-  const { filme, palco, canvas, rotulos, veu, cenas, capitulos, play } = el
+export function criarCinema(el) {
+  const { palco, canvas, rotulos, veu, corte } = el
+  let filme = null, cenas = [], capitulos = [], play = null
+  let faixa = [0.2, 0.9]
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches
   const cel = matchMedia('(max-width:760px),(pointer:coarse)').matches
@@ -427,6 +429,8 @@ k=mix(k,vec3(.016,.067,.051),smoothstep(6.,15.,dc)*perto*.9);gl_FragColor=vec4(k
   let sombraFeita = false
 
   /* ---------- direção de câmera ---------- */
+  // durante a troca de página a câmera fica parada até a cortina fechar
+  let congeladoAte = 0
   let w = 0, h = 0, ret = false
   const mede = () => {
     const r = palco.getBoundingClientRect(); w = Math.max(1, Math.round(r.width)); h = Math.max(1, Math.round(r.height)); ret = w / h < 0.95
@@ -437,6 +441,7 @@ k=mix(k,vec3(.016,.067,.051),smoothstep(6.,15.,dc)*perto*.9);gl_FragColor=vec4(k
   const alvo = V(0, 0, 0), t1 = V(0, 0, 0), t2 = V(0, 0, 0)
   const desloca = k => {
     if (!k) { cam.clearViewOffset(); return }
+    if (!filme) { cam.clearViewOffset(); return }
     const x = ret ? 0 : -(k > 1 ? 0.235 : 0.17) * w, y = ret ? 0.15 * h : 0
     cam.setViewOffset(w, h, x, y, w, h)
   }
@@ -484,7 +489,8 @@ k=mix(k,vec3(.016,.067,.051),smoothstep(6.,15.,dc)*perto*.9);gl_FragColor=vec4(k
     const f1 = 1 - ss(0, 0.14, Math.abs(p - 2)), f2 = 1 - ss(0, 0.12, Math.abs(p - 4))
     veu.style.opacity = String(Math.max(f1, f2)); veu.style.background = f1 > f2 ? '#f3c48a' : '#1c0f08'
     // nomes das cidades, sem sobrepor
-    const vis = p > 2 && p < 3.2 ? 1 - ss(2.95, 3.15, p) : 0, ocupado = []
+    // nomes só no filme da Home; nas outras páginas ficariam por cima dos títulos
+    const vis = filme && p > 2 && p < 3.2 ? 1 - ss(2.95, 3.15, p) : 0, ocupado = []
     let mostrados = 0
     tags.forEach((s, i) => {
       if (!s) return
@@ -497,8 +503,9 @@ k=mix(k,vec3(.016,.067,.051),smoothstep(6.,15.,dc)*perto*.9);gl_FragColor=vec4(k
       ocupado.push([x, y, lw]); mostrados++
       s.style.opacity = String(o); s.style.transform = `translate(${x}px,${y}px)`
     })
+    const trocando = performance.now() < congeladoAte
     cenas.forEach((c, i) => {
-      const e = i ? ss(i + 0.16, i + 0.32, p) : 1, s = i < 4 ? 1 - ss(i + 0.80, i + 0.94, p) : 1, o = Math.min(e, s)
+      const e = i ? ss(i + 0.16, i + 0.32, p) : 1, s = i < 4 ? 1 - ss(i + 0.80, i + 0.94, p) : 1, o = trocando ? 0 : Math.min(e, s)
       c.style.opacity = String(o); c.style.visibility = o > 0.01 ? 'visible' : 'hidden'
     })
     const atualCap = Math.min(4, Math.floor(p))
@@ -508,45 +515,72 @@ k=mix(k,vec3(.016,.067,.051),smoothstep(6.,15.,dc)*perto*.9);gl_FragColor=vec4(k
     })
   }
 
-  /* ---------- rolagem, capítulos e botão Assistir ---------- */
+  /* ---------- rolagem, troca de página, capítulos e botão Assistir ---------- */
   const curso = () => Math.max(1, filme.offsetHeight - innerHeight)
   const topoF = () => filme.getBoundingClientRect().top + scrollY
-  let toca = false, ult = 0, atual = 0, posAuto = 0, raf = 0, lentos = 0
-  const para = () => { toca = false; play.textContent = 'Assistir' }
-  const offs = []
-  const on = (alvoEv, ev, fn, opt) => { alvoEv.addEventListener(ev, fn, opt); offs.push(() => alvoEv.removeEventListener(ev, fn, opt)) }
-  capitulos.forEach((b, i) => on(b, 'click', () => { para(); scrollTo({ top: topoF() + curso() * (i + (i ? 0.5 : 0)) / N, behavior: calmo ? 'auto' : 'smooth' }) }))
-  on(play, 'click', () => {
-    if (toca) return para()
-    toca = true; play.textContent = 'Pausar'; posAuto = scrollY
-    if (posAuto > topoF() + curso() * 0.97) { posAuto = topoF(); scrollTo({ top: posAuto, behavior: 'instant' }) }
-  })
-  play.hidden = calmo
-  for (const e of ['wheel', 'touchstart', 'keydown']) on(window, e, x => { if (toca && !play.contains(x.target)) para() }, { passive: true })
+  let toca = false, ult = 0, atual = 0, posAuto = 0, raf = 0, lentos = 0, tCorte = 0
+  let pAnterior = -1, paradoDesde = 0, pulo = 0
+  const para = () => { toca = false; if (play) play.textContent = 'Assistir' }
+  const offs = [], offsFilme = []
+  const on = (lista, alvoEv, ev, fn, opt) => { alvoEv.addEventListener(ev, fn, opt); lista.push(() => alvoEv.removeEventListener(ev, fn, opt)) }
+  for (const e of ['wheel', 'touchstart', 'keydown']) on(offs, window, e, x => { if (toca && !(play && play.contains(x.target))) para() }, { passive: true })
   const alvoP = () => {
-    let p = cl((scrollY - topoF()) / curso()) * N
-    if (calmo) p = p >= 4.99 ? 4.6 : Math.floor(p) + 0.55
-    return Math.min(p, 4.999)
+    if (filme) {
+      let p = cl((scrollY - topoF()) / curso()) * N
+      if (calmo) p = p >= 4.99 ? 4.6 : Math.floor(p) + 0.55
+      return Math.min(p, 4.999)
+    }
+    const [a, b] = faixa
+    if (calmo) return mix(a, b, 0.5)
+    const total = document.documentElement.scrollHeight - innerHeight
+    return mix(a, b, total > 1 ? cl(scrollY / total) : 0)
   }
   function laco(ms) {
     raf = requestAnimationFrame(laco)
     const dt = Math.min(0.1, (ms - ult) / 1000); ult = ms
-    if (toca) { posAuto += curso() / 36 * dt; scrollTo({ top: posAuto, behavior: 'instant' }); if (posAuto >= topoF() + curso() * 0.995) para() }
-    const r = filme.getBoundingClientRect()
-    if (r.bottom < 0 || r.top > innerHeight || document.hidden || window.__filmeParado) return
-    const a = alvoP(); atual = calmo ? a : atual + (a - atual) * (1 - Math.exp(-dt * 7)); quadro(atual, calmo ? 0 : ms / 1000)
+    if (toca && filme) { posAuto += curso() / 36 * dt; scrollTo({ top: posAuto, behavior: 'instant' }); if (posAuto >= topoF() + curso() * 0.995) para() }
+    if (document.hidden || window.__filmeParado) return
+    if (ms >= congeladoAte) { const a = alvoP(); atual = calmo ? a : atual + (a - atual) * (1 - Math.exp(-dt * 7)) }
+    // parado (sem rolar): só o vento e as nuvens se mexem, então 30 quadros por segundo bastam
+    if (Math.abs(atual - pAnterior) > 1e-4 || toca) { pAnterior = atual; paradoDesde = ms }
+    if (ms - paradoDesde > 1500 && (++pulo & 1)) return
+    quadro(atual, calmo ? 0 : ms / 1000)
     // aparelho lento: baixa a resolução em vez de travar
     if (dt > 0.034 && dt < 0.1) lentos++; else lentos = Math.max(0, lentos - 0.5)
-    if (lentos > 40 && dpr > 0.8) { dpr *= 0.8; lentos = 0; mede() }
+    if (lentos > 40 && dpr > 0.7) { dpr *= 0.8; lentos = 0; mede() }
   }
   window.__filmeQuadro = quadro
   atual = alvoP(); quadro(atual, 0); raf = requestAnimationFrame(laco)
 
   return {
+    /** Liga a seção do filme da Home (ou desliga, com null). */
+    definirFilme(f) {
+      offsFilme.splice(0).forEach(fn => fn()); para()
+      // ao sair da Home, segura a câmera até a troca de página assumir
+      if (!f && filme) congeladoAte = performance.now() + 500
+      // os textos da Home somem do quadro quando o filme é desligado
+      cenas.forEach(c => { c.style.opacity = '0'; c.style.visibility = 'hidden' })
+      filme = f ? f.filme : null; cenas = f ? f.cenas : []; capitulos = f ? f.capitulos : []; play = f ? f.play : null
+      if (!f) return
+      capitulos.forEach((b, i) => on(offsFilme, b, 'click', () => { para(); scrollTo({ top: topoF() + curso() * (i + (i ? 0.5 : 0)) / N, behavior: calmo ? 'auto' : 'smooth' }) }))
+      on(offsFilme, play, 'click', () => {
+        if (toca) return para()
+        toca = true; play.textContent = 'Pausar'; posAuto = scrollY
+        if (posAuto > topoF() + curso() * 0.97) { posAuto = topoF(); scrollTo({ top: posAuto, behavior: 'instant' }) }
+      })
+      play.hidden = calmo
+    },
+    /** Faixa do filme percorrida pela rolagem da página atual. Com corte, a cena troca por trás de uma cortina preta. */
+    definirFaixa(f, comCorte) {
+      clearTimeout(tCorte)
+      if (!comCorte || calmo) { faixa = f; congeladoAte = 0; atual = alvoP(); return }
+      corte.classList.add('on'); congeladoAte = Infinity
+      tCorte = setTimeout(() => { faixa = f; congeladoAte = 0; atual = alvoP(); quadro(atual, ult / 1000); corte.classList.remove('on') }, 420)
+    },
     /** Troca as luzes do mapa. Lista no formato de CIDADES_REFERENCIA. */
     definirCidades(lista) { if (lista && lista.length >= 3) { montaRede(lista); quadro(atual, 0) } },
     destruir() {
-      cancelAnimationFrame(raf); ro.disconnect(); offs.forEach(f => f()); liberaRede(); gCasa.dispose(); mCasa.dispose(); mNo.dispose()
+      cancelAnimationFrame(raf); clearTimeout(tCorte); ro.disconnect(); offs.forEach(f => f()); offsFilme.forEach(f => f()); liberaRede(); gCasa.dispose(); mCasa.dispose(); mNo.dispose()
       for (const s of [A, B, C]) s.traverse(o => {
         if (o.geometry) o.geometry.dispose()
         const ms = o.material ? [].concat(o.material) : []

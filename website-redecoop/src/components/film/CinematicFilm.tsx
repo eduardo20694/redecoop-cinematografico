@@ -1,97 +1,43 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { HomeHeroClassic } from '@/components/home/HomeHeroClassic'
+import { useCinema } from '@/components/cinema/cinema-context'
 import { useModal } from '@/contexts/ModalContext'
-import { cooperativeService } from '@/services/cooperative.service'
-import type { Filme } from './engine.js'
 import '@/styles/film.css'
 
 const CAPITULOS = ['Amanhecer', 'Lavoura', 'Rede', 'Estrada', 'Mesa']
 
-function suportaWebGL() {
-  try {
-    const c = document.createElement('canvas')
-    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')))
-  } catch {
-    return false
-  }
-}
-
 /**
- * Abertura cinematográfica da Home: um filme 3D que avança com a rolagem
- * (amanhecer, lavoura, rede de cooperativas, estrada e mesa).
- * Sem WebGL, mostra o hero original.
+ * Abertura da Home: o filme 3D (desenhado pelo CinemaProvider, atrás do site)
+ * percorre amanhecer, lavoura, rede de cooperativas, estrada e mesa conforme a rolagem.
+ * Aqui ficam os textos, os capítulos e o botão Assistir. Sem WebGL, mostra o hero original.
  */
 export function CinematicFilm() {
   const { openModal } = useModal()
-  const [webgl] = useState(suportaWebGL)
-  const [totalCoops, setTotalCoops] = useState<number | null>(null)
+  const { estado, totalCoops, registrarFilme } = useCinema()
   const filmeRef = useRef<HTMLElement>(null)
-  const palcoRef = useRef<HTMLDivElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const rotulosRef = useRef<HTMLDivElement>(null)
-  const veuRef = useRef<HTMLDivElement>(null)
   const trilhoRef = useRef<HTMLDivElement>(null)
   const playRef = useRef<HTMLButtonElement>(null)
-
-  // o filme começa atrás do menu flutuante
-  useEffect(() => {
-    const nav = document.querySelector<HTMLElement>('.site-navbar-wrap')
-    if (!nav) return
-    const sync = () => document.documentElement.style.setProperty('--nav-h', `${nav.offsetHeight}px`)
-    sync()
-    const ro = new ResizeObserver(sync)
-    ro.observe(nav)
-    return () => ro.disconnect()
-  }, [])
+  const sem3d = estado === 'sem3d'
 
   useEffect(() => {
-    if (!webgl) return
-    let filme: Filme | null = null
-    let cancelado = false
-    import('./engine.js').then(({ criarFilme, cidadesDasCooperativas }) => {
-      if (cancelado) return
-      const filmeEl = filmeRef.current!
-      try {
-        filme = criarFilme({
-          filme: filmeEl,
-          palco: palcoRef.current!,
-          canvas: canvasRef.current!,
-          rotulos: rotulosRef.current!,
-          veu: veuRef.current!,
-          cenas: [...filmeEl.querySelectorAll<HTMLElement>('.film-cena')],
-          capitulos: [...trilhoRef.current!.querySelectorAll<HTMLButtonElement>('.film-cap')],
-          play: playRef.current!,
-        })
-        filmeEl.classList.add('film--pronto')
-      } catch {
-        filmeEl.classList.add('film--sem-3d')
-        return
-      }
-      cooperativeService
-        .getCooperatives()
-        .then((lista) => {
-          if (cancelado || !Array.isArray(lista)) return
-          if (lista.length) setTotalCoops(lista.length)
-          filme?.definirCidades(cidadesDasCooperativas(lista))
-        })
-        .catch(() => {})
+    if (sem3d) return
+    const filme = filmeRef.current!
+    registrarFilme({
+      filme,
+      cenas: [...filme.querySelectorAll<HTMLElement>('.film-cena')],
+      capitulos: [...trilhoRef.current!.querySelectorAll<HTMLButtonElement>('.film-cap')],
+      play: playRef.current!,
     })
-    return () => {
-      cancelado = true
-      filme?.destruir()
-    }
-  }, [webgl])
+    return () => registrarFilme(null)
+  }, [sem3d, registrarFilme])
 
-  if (!webgl) return <HomeHeroClassic />
+  if (sem3d) return <HomeHeroClassic />
 
   return (
     <section ref={filmeRef} className="film" aria-label="Do campo à mesa">
-      <div ref={palcoRef} className="film-palco">
-        <canvas ref={canvasRef} className="film-canvas" aria-hidden="true" />
-        <div ref={rotulosRef} className="film-rotulos" aria-hidden="true" />
-        <div ref={veuRef} className="film-veu" />
+      <div className="film-palco">
 
         <article className="film-cena">
           <span className="film-kicker">Agricultura familiar · Economia solidária · RS</span>

@@ -10,6 +10,7 @@ import { ModalProvider } from '@/contexts/ModalContext'
 import { ModalManager } from '@/components/modals/ModalManager'
 import { HomePage } from '@/pages/HomePage'
 import { RequireAuth } from '@/components/auth/RequireAuth'
+import { CinemaProvider } from '@/components/cinema/CinemaProvider'
 
 const HistoryPage = lazy(() => import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage })))
 const GovernancePage = lazy(() => import('@/pages/GovernancePage').then((m) => ({ default: m.GovernancePage })))
@@ -41,6 +42,7 @@ export default function App() {
       <ScrollToTop />
       <Analytics />
       <SiteAnalytics />
+      <CinemaProvider>
       <AuthProvider>
         <ModalProvider>
           <Suspense fallback={<div className="min-h-screen" />}>
@@ -81,6 +83,7 @@ export default function App() {
           />
         </ModalProvider>
       </AuthProvider>
+      </CinemaProvider>
     </BrowserRouter>
     </ErrorBoundary>
   )

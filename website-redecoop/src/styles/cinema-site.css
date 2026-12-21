@@ -1,0 +1,443 @@
+/* ============================================================
+   Site cinematográfico
+   O mundo 3D (CinemaProvider) fica fixo atrás de todas as páginas.
+   Com ele rodando, o <html> recebe a classe .cine e o site vira
+   "cinema": menu de vidro escuro, cabeçalhos de tela cheia sobre
+   a cena, conteúdo em painéis flutuantes e a cena aparecendo entre eles.
+   Sem WebGL nada disso se aplica e o site fica como sempre foi.
+   ============================================================ */
+
+/* ---------- Palco 3D ---------- */
+.cine-palco {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(#0c1c26, #59352c 62%, #0b1f14 63%);
+}
+
+.cine-palco::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 85% 75% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+.cine-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+.cine-palco.pronto .cine-canvas {
+  opacity: 1;
+}
+
+.cine-veu {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.cine-rotulos span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: 600 13px 'Inter', system-ui, sans-serif;
+  color: #fff;
+  white-space: nowrap;
+  opacity: 0;
+  text-shadow: 0 1px 5px #000, 0 0 2px #000;
+}
+
+/* cortina preta da troca de página */
+.cine-corte {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #020806;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.cine-corte.on {
+  opacity: 1;
+  transition-duration: 0.38s;
+}
+
+/* ---------- Base ---------- */
+html.cine {
+  --cine-g: clamp(10px, 3vw, 40px);
+  --cine-gap: clamp(72px, 18vh, 200px);
+  background: #04110d;
+}
+
+html.cine body {
+  background: transparent;
+}
+
+/* A entrada da página é só de opacidade: um transform aqui prenderia o menu fixo
+   dentro da página (ele rolaria junto). flow-root evita que a margem do primeiro
+   painel empurre a página inteira para baixo. */
+html.cine .page-enter {
+  position: relative;
+  z-index: 1;
+  display: flow-root;
+  animation-name: cine-pagina;
+}
+
+@keyframes cine-pagina {
+  from {
+    opacity: 0;
+  }
+}
+
+html.cine :is(.history-page, .gov-page, .plat-page, .svc-page, .contact-page, .coop-page, .blog-verge) {
+  background: transparent;
+}
+
+/* ---------- Menu: vidro escuro fixo ---------- */
+.site-navbar__logo-cine {
+  display: none;
+}
+
+html.cine .site-navbar__logo {
+  display: none;
+}
+
+html.cine .site-navbar__logo-cine {
+  display: block;
+}
+
+html.cine .site-navbar-wrap {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+/* o vidro fica num pseudo-elemento: backdrop-filter no próprio menu prenderia
+   o painel do menu de celular (position: fixed) dentro da barra */
+html.cine .site-navbar {
+  isolation: isolate;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+html.cine .site-navbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgba(5, 20, 14, 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  pointer-events: none;
+}
+
+html.cine .site-navbar__link {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+html.cine .site-navbar__link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html.cine .site-navbar__link--active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 -2px 0 #e30613;
+}
+
+html.cine .site-navbar__auth {
+  color: #fff;
+  background: #e30613;
+}
+
+html.cine .site-navbar__auth:hover {
+  background: #ff1f2c;
+}
+
+html.cine .site-navbar__menu-btn {
+  color: #fff;
+}
+
+html.cine .site-navbar__menu-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html.cine .site-navbar__backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+html.cine .site-navbar__mobile {
+  background: rgba(5, 20, 14, 0.94);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+html.cine .site-navbar__mobile-link:not(.site-navbar__mobile-link--active) {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+html.cine .site-navbar__mobile-link--active {
+  color: #fff;
+  background: rgba(227, 6, 19, 0.85);
+}
+
+html.cine .site-navbar__mobile-footer {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+html.cine :is(.site-navbar__mobile-user-name, .site-navbar__mobile-logout) {
+  color: #fff;
+}
+
+html.cine .site-navbar__mobile-user-label {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- Cabeçalhos das páginas: tela cheia sobre a cena ---------- */
+html.cine section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88vh;
+  min-height: 88svh;
+  padding: calc(var(--nav-h, 72px) + 6vh) 0 14vh;
+  background: none;
+  overflow: visible;
+}
+
+/* sombra suave atrás do título, para leitura sobre a cena */
+html.cine section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero)::before {
+  background: radial-gradient(ellipse 55% 45% at 50% 52%, rgba(2, 10, 7, 0.45) 0%, transparent 75%);
+}
+
+/* indicação para rolar */
+html.cine section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero)::after {
+  inset: auto auto 4vh 50%;
+  width: 1px;
+  height: 64px;
+  z-index: 1;
+  background: linear-gradient(rgba(255, 255, 255, 0), #fff);
+  transform-origin: top;
+  animation: cine-role 2.6s 1.6s ease-in-out infinite both;
+}
+
+html.cine section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) [class$='__title'] {
+  font-size: clamp(2.75rem, 7.5vw, 6.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.45);
+}
+
+html.cine section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero) [class$='__subtitle'] {
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes cine-role {
+  0% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  40% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1) translateY(30px);
+    opacity: 0;
+  }
+}
+
+/* Blog: o cabeçalho editorial também vira abertura de cena */
+html.cine .blog-verge__masthead {
+  display: none;
+}
+
+html.cine .editorial-header {
+  background: transparent;
+  min-height: 82vh;
+  min-height: 82svh;
+  display: flex;
+  align-items: flex-end;
+  padding: calc(var(--nav-h, 72px) + 10vh) 0 6vh;
+  border: 0;
+}
+
+html.cine .editorial-header > .blog-verge__inner {
+  width: 100%;
+}
+
+html.cine .editorial-subtitle {
+  margin-top: 1.25rem;
+}
+
+html.cine .editorial-kicker__label,
+html.cine .editorial-subtitle {
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+html.cine .editorial-title {
+  color: #fff;
+  font-size: clamp(3.25rem, 9vw, 7.5rem);
+  letter-spacing: -0.035em;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.45);
+  animation: cine-titulo 1.5s 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+html.cine .editorial-title-accent {
+  color: #6ee7a0;
+}
+
+html.cine .blog-toolbar {
+  margin-top: 5vh;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Conteúdo: painéis flutuando sobre a cena ---------- */
+html.cine :is(
+  .page-enter > main:not([class]) > section:not(.film),
+  .history-page > section:not(.history-hero),
+  .gov-page > section:not(.gov-hero),
+  .plat-page > section:not(.plat-hero),
+  .svc-page > section:not(.svc-hero),
+  .contact-page > section:not(.contact-hero),
+  .coop-page > section,
+  .blog-verge__list,
+  .blog-article,
+  .cine-painel
+) {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  width: min(1240px, calc(100% - 2 * var(--cine-g)));
+  margin: var(--cine-gap) auto;
+  border-radius: 26px;
+  overflow: hidden;
+  background-color: #fafcf8;
+  box-shadow:
+    0 40px 100px -24px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+html.cine .blog-verge__list {
+  padding-left: clamp(16px, 4vw, 40px);
+  padding-right: clamp(16px, 4vw, 40px);
+}
+
+html.cine .cine-painel {
+  padding-left: clamp(18px, 4vw, 48px);
+  padding-right: clamp(18px, 4vw, 48px);
+}
+
+/* páginas sem cabeçalho de cena: o primeiro painel desce e deixa a cena abrir a página */
+html.cine :is(.site-navbar-wrap + .cine-painel, .site-navbar-wrap + .blog-article, .coop-page > .site-navbar-wrap + section) {
+  margin-top: calc(var(--nav-h, 72px) + 26vh) !important;
+}
+
+/* chamada final da Governança: o botão flutua sobre a cena */
+html.cine .gov-cta {
+  background: transparent;
+  border: 0;
+  padding-bottom: 0;
+}
+
+html.cine .page-enter > .cine-painel:first-child {
+  margin-top: 14vh;
+}
+
+/* os painéis entram em cena ao rolar (navegadores com scroll-driven animations) */
+@supports (animation-timeline: view()) {
+  /* (o mapa fica de fora: o balão das cooperativas é position: fixed) */
+  html.cine :is(
+    .page-enter > main:not([class]) > section:not(.film, .home-map-section),
+    .history-page > section:not(.history-hero),
+    .gov-page > section:not(.gov-hero),
+    .plat-page > section:not(.plat-hero),
+    .svc-page > section:not(.svc-hero),
+    .contact-page > section:not(.contact-hero),
+    .coop-page > section,
+    .blog-verge__list
+  ) {
+    animation: cine-painel linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 55%;
+  }
+}
+
+@keyframes cine-painel {
+  from {
+    opacity: 0.2;
+    transform: translateY(80px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Rodapé: vidro escuro sobre a cena ---------- */
+html.cine .site-footer-wrap {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--cine-gap);
+}
+
+html.cine .site-footer {
+  background:
+    radial-gradient(ellipse 70% 80% at 0% 100%, rgba(0, 150, 64, 0.22) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(4, 17, 13, 0.55) 0%, rgba(4, 17, 13, 0.94) 45%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+@media (max-width: 760px) {
+  html.cine {
+    --cine-gap: 12vh;
+  }
+
+  html.cine :is(
+    .page-enter > main:not([class]) > section:not(.film),
+    .history-page > section:not(.history-hero),
+    .gov-page > section:not(.gov-hero),
+    .plat-page > section:not(.plat-hero),
+    .svc-page > section:not(.svc-hero),
+    .contact-page > section:not(.contact-hero),
+    .coop-page > section,
+    .blog-verge__list,
+    .blog-article,
+      .cine-painel
+  ) {
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.cine * {
+    animation-timeline: auto !important;
+  }
+
+  html.cine section:is(.history-hero, .gov-hero, .plat-hero, .svc-hero, .contact-hero)::after,
+  html.cine .editorial-title {
+    animation: none;
+  }
+
+  .cine-corte {
+    transition: none;
+  }
+}

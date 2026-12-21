@@ -4,12 +4,16 @@ Nova página inicial da [RedeCoop RS](https://redecooprs.com.br/). Um filme em 3
 
 Status: protótipo. Ainda não substitui o site atual.
 
-## Site completo com o filme (`website-redecoop/`)
+## Site completo, todo cinematográfico (`website-redecoop/`)
 
-A pasta `website-redecoop/` é uma cópia do site oficial (RedeCoop-RS/redecoop_, React + Vite) com o filme integrado: login, cadastro, mapa das cooperativas, blog, contato e todas as páginas continuam iguais. Mudanças:
+A pasta `website-redecoop/` é uma cópia do site oficial (RedeCoop-RS/redecoop_, React + Vite). Login, cadastro, mapa das cooperativas, blog, contato e todas as páginas continuam iguais; o que muda é que o site inteiro acontece dentro do filme:
 
-- Home: o filme 3D (`src/components/film/`) substitui o hero estático. A cena da rede acende as cidades das cooperativas que vêm da API. Sem WebGL, aparece o hero original (`HomeHeroClassic.tsx`).
-- Páginas internas: entrada cinematográfica nos cabeçalhos (`src/styles/cinema.css`).
+- Um mundo 3D fica fixo atrás de todas as páginas (`src/components/cinema/CinemaProvider.tsx`, motor em `src/components/film/engine.js`). Cada página tem a sua cena e a rolagem move a câmera:
+  Home: o filme inteiro; História: amanhecer e lavoura; Blog: lavoura; Governança, Cooperativismo de plataforma e Cooperativas: a rede no mapa; Serviços: a estrada; Contato: a mesa.
+- Trocar de página pelo menu é um corte de cinema: a tela escurece e abre na cena da página nova.
+- Menu de vidro escuro fixo, cabeçalhos de tela cheia sobre a cena e conteúdo em painéis flutuantes, com a cena aparecendo entre eles (`src/styles/cinema-site.css`).
+- A rede do mapa acende as cidades das cooperativas que vêm da API.
+- Sem WebGL, o site fica exatamente como o original. Quem pede menos movimento no aparelho vê cenas paradas.
 - `vercel.json`: publicação na Vercel com analytics desligado e `noindex`, para não misturar visitas de teste com as do site real.
 
 ```bash
